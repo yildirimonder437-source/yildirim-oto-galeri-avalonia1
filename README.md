@@ -84,8 +84,8 @@ Ekleme, güncelleme ve silme işlemlerinin her birinde liste önce bu dosyaya ya
 ### Terminal ile
 
 ```bash
-git clone https://github.com/yildirimonder437-source/yildirim-oto-galeri-avalonia.git
-cd yildirim-oto-galeri-avalonia
+git clone https://github.com/yildirimonder437-source/yildirim-oto-galeri-avalonia1.git
+cd yildirim-oto-galeri-avalonia1
 dotnet restore IlkAvaloniaProjem/IlkAvaloniaProjem.csproj
 dotnet run --project IlkAvaloniaProjem/IlkAvaloniaProjem.csproj
 ```

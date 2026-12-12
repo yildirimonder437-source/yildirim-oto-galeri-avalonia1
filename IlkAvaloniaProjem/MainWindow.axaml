@@ -1,0 +1,233 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:models="using:IlkAvaloniaProjem.Models"
+        x:Class="IlkAvaloniaProjem.MainWindow"
+        Title="Yıldırım Oto Galeri - Araç Yönetim Sistemi"
+        Width="1080" Height="660"
+        MinWidth="950" MinHeight="600"
+        WindowStartupLocation="CenterScreen"
+        Background="#1E1E2E" Foreground="#CDD6F4">
+
+    <Grid RowDefinitions="Auto, *, Auto" Margin="20">
+
+        <!-- ÜST BAŞLIK VE ARAMA / FİLTRE ALANI -->
+        <Border Grid.Row="0" Background="#28283D" CornerRadius="10" Padding="15" Margin="0,0,0,15">
+            <Grid ColumnDefinitions="*, Auto, Auto, Auto">
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="YILDIRIM OTO GALERİ" FontSize="20" FontWeight="Bold" Foreground="#89B4FA"/>
+                    <TextBlock Text="Araç Stok, Fiyat ve Satış Takip Paneli" FontSize="12" Foreground="#A6ADC8"/>
+                </StackPanel>
+
+                <!-- Ada (Marka/Seri/Model) Göre Arama -->
+                <TextBox x:Name="TxtArama" Grid.Column="1" Width="220" Margin="0,0,10,0"
+                         PlaceholderText="Marka, seri veya model ara..."
+                         TextChanged="TxtArama_TextChanged"/>
+
+                <!-- Veritabanındaki Gerçek Durumlara Göre Filtreleme -->
+                <ComboBox x:Name="CmbDurumFiltre" Grid.Column="2" Width="150" Margin="0,0,10,0"
+                          SelectedIndex="0" SelectionChanged="CmbDurumFiltre_SelectionChanged">
+                    <ComboBoxItem Content="Tümü"/>
+                    <ComboBoxItem Content="Sıfır"/>
+                    <ComboBoxItem Content="İkinci El"/>
+                    <ComboBoxItem Content="Satıldı"/>
+                </ComboBox>
+
+                <!-- Filtreyi Temizle Butonu -->
+                <Button x:Name="BtnFiltreTemizle" Grid.Column="3" Content="Filtreyi Temizle"
+                        Click="BtnFiltreTemizle_Click" Background="#45475A" Foreground="White" Padding="12,8"/>
+            </Grid>
+        </Border>
+
+        <!-- ORTA ALAN: SOLDA FORM, SAĞDA ARAÇ LİSTESİ -->
+        <Grid Grid.Row="1" ColumnDefinitions="340, *">
+
+            <!-- SOL PANEL: ARAÇ BİLGİ FORMU -->
+            <Border Grid.Column="0" Background="#28283D" CornerRadius="10" Padding="16" Margin="0,0,15,0">
+                <ScrollViewer>
+                    <StackPanel Spacing="7">
+                        <TextBlock Text="Araç Bilgileri" FontSize="16" FontWeight="SemiBold" Foreground="#F9E2AF" Margin="0,0,0,4"/>
+
+                        <Grid ColumnDefinitions="*, *">
+                            <StackPanel Grid.Column="0" Margin="0,0,5,0">
+                                <TextBlock Text="Marka *" FontSize="12" Margin="0,0,0,3"/>
+                                <TextBox x:Name="TxtMarka" PlaceholderText="Örn: Fiat" MaxLength="30"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Margin="5,0,0,0">
+                                <TextBlock Text="Seri *" FontSize="12" Margin="0,0,0,3"/>
+                                <TextBox x:Name="TxtSeri" PlaceholderText="Örn: Egea" MaxLength="40"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <TextBlock Text="Model *" FontSize="12"/>
+                        <TextBox x:Name="TxtModel" PlaceholderText="Örn: 1.6 MultiJet Urban Plus" MaxLength="60"/>
+
+                        <Grid ColumnDefinitions="*, *">
+                            <StackPanel Grid.Column="0" Margin="0,0,5,0">
+                                <TextBlock Text="Model Yılı *" FontSize="12" Margin="0,0,0,3"/>
+                                <TextBox x:Name="TxtYil" PlaceholderText="Örn: 2021" MaxLength="4"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Margin="5,0,0,0">
+                                <TextBlock Text="Kilometre *" FontSize="12" Margin="0,0,0,3"/>
+                                <TextBox x:Name="TxtKm" PlaceholderText="Örn: 182000" MaxLength="9"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <Grid ColumnDefinitions="*, *">
+                            <StackPanel Grid.Column="0" Margin="0,0,5,0">
+                                <TextBlock Text="Yakıt Tipi *" FontSize="12" Margin="0,0,0,3"/>
+                                <ComboBox x:Name="CmbYakit" HorizontalAlignment="Stretch" SelectedIndex="0">
+                                    <ComboBoxItem Content="Benzin"/>
+                                    <ComboBoxItem Content="Dizel"/>
+                                    <ComboBoxItem Content="Hibrit"/>
+                                    <ComboBoxItem Content="Elektrik"/>
+                                    <ComboBoxItem Content="LPG"/>
+                                </ComboBox>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Margin="5,0,0,0">
+                                <TextBlock Text="Araç Durumu *" FontSize="12" Margin="0,0,0,3"/>
+                                <ComboBox x:Name="CmbDurum" HorizontalAlignment="Stretch" SelectedIndex="0">
+                                    <ComboBoxItem Content="İkinci El"/>
+                                    <ComboBoxItem Content="Sıfır"/>
+                                    <ComboBoxItem Content="Satıldı"/>
+                                </ComboBox>
+                            </StackPanel>
+                        </Grid>
+
+                        <Grid ColumnDefinitions="*, *">
+                            <StackPanel Grid.Column="0" Margin="0,0,5,0">
+                                <TextBlock Text="Vites Tipi *" FontSize="12" Margin="0,0,0,3"/>
+                                <ComboBox x:Name="CmbVites" HorizontalAlignment="Stretch" SelectedIndex="0">
+                                    <ComboBoxItem Content="Otomatik"/>
+                                    <ComboBoxItem Content="Manuel"/>
+                                    <ComboBoxItem Content="Yarı Otomatik"/>
+                                </ComboBox>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Margin="5,0,0,0">
+                                <TextBlock Text="Kasa Tipi *" FontSize="12" Margin="0,0,0,3"/>
+                                <ComboBox x:Name="CmbKasa" HorizontalAlignment="Stretch" SelectedIndex="0">
+                                    <ComboBoxItem Content="Sedan"/>
+                                    <ComboBoxItem Content="Hatchback"/>
+                                    <ComboBoxItem Content="SUV"/>
+                                    <ComboBoxItem Content="Station Wagon"/>
+                                    <ComboBoxItem Content="Coupe"/>
+                                    <ComboBoxItem Content="Cabrio"/>
+                                    <ComboBoxItem Content="Pick-up"/>
+                                    <ComboBoxItem Content="MPV"/>
+                                </ComboBox>
+                            </StackPanel>
+                        </Grid>
+
+                        <Grid ColumnDefinitions="*, *">
+                            <StackPanel Grid.Column="0" Margin="0,0,5,0">
+                                <TextBlock Text="Renk *" FontSize="12" Margin="0,0,0,3"/>
+                                <ComboBox x:Name="CmbRenk" HorizontalAlignment="Stretch" SelectedIndex="0" MaxDropDownHeight="260">
+                                    <ComboBoxItem Content="Beyaz"/>
+                                    <ComboBoxItem Content="Siyah"/>
+                                    <ComboBoxItem Content="Gri"/>
+                                    <ComboBoxItem Content="Gümüş Gri"/>
+                                    <ComboBoxItem Content="Füme"/>
+                                    <ComboBoxItem Content="Kırmızı"/>
+                                    <ComboBoxItem Content="Anadolu Kırmızısı"/>
+                                    <ComboBoxItem Content="Bordo"/>
+                                    <ComboBoxItem Content="Mavi"/>
+                                    <ComboBoxItem Content="Buz Mavisi"/>
+                                    <ComboBoxItem Content="Lacivert"/>
+                                    <ComboBoxItem Content="Yeşil"/>
+                                    <ComboBoxItem Content="Haki"/>
+                                    <ComboBoxItem Content="Sarı"/>
+                                    <ComboBoxItem Content="Turuncu"/>
+                                    <ComboBoxItem Content="Kahverengi"/>
+                                    <ComboBoxItem Content="Bej"/>
+                                </ComboBox>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Margin="5,0,0,0">
+                                <TextBlock Text="Satış Fiyatı (TL) *" FontSize="12" Margin="0,0,0,3"/>
+                                <TextBox x:Name="TxtFiyat" PlaceholderText="Örn: 925000" MaxLength="15"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- İŞLEM BUTONLARI -->
+                        <StackPanel Spacing="7" Margin="0,8,0,0">
+                            <Button x:Name="BtnEkle" Content="+ Yeni Araç Ekle" Click="BtnEkle_Click"
+                                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                    Background="#A6E3A1" Foreground="#11111B" FontWeight="Bold" Padding="9"/>
+
+                            <Grid ColumnDefinitions="*, *">
+                                <Button x:Name="BtnGuncelle" Grid.Column="0" Content="Seçiliyi Güncelle" Click="BtnGuncelle_Click"
+                                        IsEnabled="False" Margin="0,0,4,0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                        Background="#89B4FA" Foreground="#11111B" FontWeight="SemiBold" Padding="8"/>
+
+                                <Button x:Name="BtnSil" Grid.Column="1" Content="Seçiliyi Sil" Click="BtnSil_Click"
+                                        IsEnabled="False" Margin="4,0,0,0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                        Background="#F38BA8" Foreground="#11111B" FontWeight="SemiBold" Padding="8"/>
+                            </Grid>
+
+                            <Button x:Name="BtnTemizle" Content="Formu Temizle / Seçimi Bırak" Click="BtnTemizle_Click"
+                                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                    Background="#313244" Foreground="#CDD6F4" Padding="8"/>
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+
+            <!-- SAĞ PANEL: ARAÇ LİSTESİ VE DETAY -->
+            <Border Grid.Column="1" Background="#28283D" CornerRadius="10" Padding="15">
+                <Grid RowDefinitions="Auto, *, Auto">
+                    <TextBlock Grid.Row="0" Text="Galerideki Araçlar (Detayları görmek için satıra tıklayın)"
+                               FontSize="15" FontWeight="SemiBold" Foreground="#F9E2AF" Margin="0,0,0,10"/>
+
+                    <ListBox x:Name="LstAraclar" Grid.Row="1" Background="#1E1E2E" CornerRadius="8"
+                             SelectionChanged="LstAraclar_SelectionChanged">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="models:Arac">
+                                <Border Padding="10" BorderBrush="#313244" BorderThickness="0,0,0,1">
+                                    <Grid ColumnDefinitions="*, Auto">
+                                        <StackPanel Grid.Column="0" Spacing="3">
+                                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                                <TextBlock Text="{Binding Marka}" FontWeight="Bold" FontSize="15" Foreground="#89B4FA"/>
+                                                <TextBlock Text="{Binding Seri}" FontWeight="SemiBold" FontSize="15" Foreground="#CDD6F4"/>
+                                                <TextBlock Text="{Binding Model}" FontWeight="SemiBold" FontSize="15"/>
+                                                <Border Background="#313244" CornerRadius="4" Padding="6,2">
+                                                    <TextBlock Text="{Binding Durum}" FontSize="11" Foreground="#A6E3A1"/>
+                                                </Border>
+                                            </StackPanel>
+                                            <TextBlock FontSize="12" Foreground="#A6ADC8">
+                                                <Run Text="Yıl: "/>
+                                                <Run Text="{Binding Yil}"/>
+                                                <Run Text="  |  KM: "/>
+                                                <Run Text="{Binding Kilometre, StringFormat='{}{0:N0}'}"/>
+                                                <Run Text="  |  Yakıt: "/>
+                                                <Run Text="{Binding YakitTipi}"/>
+                                                <Run Text="  |  Vites: "/>
+                                                <Run Text="{Binding VitesTipi}"/>
+                                            </TextBlock>
+                                        </StackPanel>
+
+                                        <TextBlock Grid.Column="1" VerticalAlignment="Center" FontSize="16" FontWeight="Bold" Foreground="#F9E2AF"
+                                                   Text="{Binding Fiyat, StringFormat='{}{0:N0} ₺'}"/>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+
+                    <!-- SEÇİLİ ARAÇ ÖZET DETAY KUTUSU -->
+                    <Border Grid.Row="2" Background="#1E1E2E" CornerRadius="8" Padding="12" Margin="0,10,0,0">
+                        <TextBlock x:Name="TxtSeciliDetay" Text="Henüz bir araç seçilmedi. Listeden bir araca tıklayarak detaylarını görebilirsiniz."
+                                   FontSize="13" Foreground="#BAC2DE" TextWrapping="Wrap"/>
+                    </Border>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- ALT DURUM VE GERİ BİLDİRİM ÇUBUĞU -->
+        <Border Grid.Row="2" Background="#28283D" CornerRadius="8" Padding="12,8" Margin="0,15,0,0">
+            <Grid ColumnDefinitions="*, Auto">
+                <TextBlock x:Name="TxtDurumMesaji" Grid.Column="0" Text="Sistem hazır. Veriler araclar.json ve Supabase ile senkronize ediliyor."
+                           FontSize="13" Foreground="#A6E3A1" VerticalAlignment="Center"/>
+                <TextBlock x:Name="TxtToplamSayi" Grid.Column="1" Text="Toplam Araç: 0"
+                           FontSize="13" FontWeight="SemiBold" Foreground="#89B4FA" VerticalAlignment="Center"/>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

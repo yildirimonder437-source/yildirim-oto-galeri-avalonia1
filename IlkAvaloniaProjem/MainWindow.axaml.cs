@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
@@ -44,18 +45,44 @@ namespace IlkAvaloniaProjem
                 foreach (var arac in bekleyenler)
                 {
                     var bulutKayit = await _veriServisi.SupabaseEkleAsync(arac);
+                    if (bulutKayit != null)
+                    {
+                        bulutKayit.ResimUrl = arac.ResimUrl;
+                        await _veriServisi.SupabaseResimKaydetAsync(bulutKayit.Id, arac.ResimUrl);
+                    }
                     bulutListesi.Insert(0, bulutKayit ?? arac);
+                }
+
+                // Resim adresleri 'ilan_fotograflari' tablosundan gelir.
+                // Bulutta resmi olmayan bir aracın JSON'da resmi varsa o korunur.
+                var bulutResimleri = await _veriServisi.SupabaseResimleriGetirAsync() ?? new Dictionary<long, string>();
+                foreach (var arac in bulutListesi)
+                {
+                    if (bulutResimleri.TryGetValue(arac.Id, out var url))
+                        arac.ResimUrl = url;
+                    else if (arac.ResimUrl == null)
+                        arac.ResimUrl = _tumAraclar.FirstOrDefault(a => a.Id == arac.Id)?.ResimUrl;
                 }
 
                 _tumAraclar = bulutListesi;
                 JsonaKaydet();
                 ListeyiYenile();
-                MesajGoster($"Supabase 'ilanlar' tablosundan {_tumAraclar.Count} araç yüklendi ve JSON ile eşitlendi.", false);
+                MesajGoster($"Supabase 'ilanlar' tablosundan {_tumAraclar.Count} araç yüklendi ve Veriler/araclar.json ile eşitlendi.", false);
             }
             else
             {
-                MesajGoster($"Çevrimdışı mod: {_tumAraclar.Count} kayıt yerel JSON dosyasından yüklendi.", false);
+                MesajGoster($"Çevrimdışı mod: {_tumAraclar.Count} kayıt Veriler/araclar.json dosyasından yüklendi.", false);
             }
+
+            await ResimleriYukleAsync();
+        }
+
+        // Listedeki araçların resimlerini indirir, bitince listeyi yeniden çizer
+        private async System.Threading.Tasks.Task ResimleriYukleAsync()
+        {
+            await ResimServisi.YukleAsync(_tumAraclar.Select(a => a.ResimUrl));
+            if (_seciliArac == null)
+                ListeyiYenile();
         }
 
         private void ListeyiYenile()
@@ -139,6 +166,13 @@ namespace IlkAvaloniaProjem
                 return false;
             }
 
+            // Resim adresi isteğe bağlıdır; yazıldıysa http:// veya https:// ile başlayan geçerli bir adres olmalı
+            string resimUrl = TxtResimUrl.Text?.Trim() ?? "";
+            if (resimUrl.Length > 0 &&
+                !(Uri.TryCreate(resimUrl, UriKind.Absolute, out var adres) &&
+                  (adres.Scheme == Uri.UriSchemeHttp || adres.Scheme == Uri.UriSchemeHttps)))
+                return Hata(TxtResimUrl, "Hata: Resim adresi http:// veya https:// ile başlayan geçerli bir bağlantı olmalıdır!");
+
             if (SeciliMetin(CmbDurum) == "Sıfır" && km > 100)
                 return Hata(TxtKm, "Hata: Sıfır araçların kilometresi 100'ü geçemez. Durumu 'İkinci El' seçin!");
 
@@ -206,6 +240,7 @@ namespace IlkAvaloniaProjem
             arac.KasaTipi = SeciliMetin(CmbKasa)!;
             arac.Renk = SeciliMetin(CmbRenk)!;
             arac.Durum = SeciliMetin(CmbDurum)!;
+            arac.ResimUrl = string.IsNullOrWhiteSpace(TxtResimUrl.Text) ? null : TxtResimUrl.Text.Trim();
         }
 
         // JSON'a yazamazsa kullanıcıya hata gösterir
@@ -230,10 +265,12 @@ namespace IlkAvaloniaProjem
             var bulutKayit = await _veriServisi.SupabaseEkleAsync(yeniArac);
             if (bulutKayit != null)
             {
+                bulutKayit.ResimUrl = yeniArac.ResimUrl;
                 _tumAraclar.Insert(0, bulutKayit);
                 ListeyiYenile();
                 if (!JsonaKaydet()) return;
                 FormuTemizle();
+                await _veriServisi.SupabaseResimKaydetAsync(bulutKayit.Id, bulutKayit.ResimUrl);
                 MesajGoster($"'{bulutKayit.Marka} {bulutKayit.Model}' Supabase 'ilanlar' tablosuna ve JSON'a kaydedildi.", false);
             }
             else
@@ -244,6 +281,8 @@ namespace IlkAvaloniaProjem
                 FormuTemizle();
                 MesajGoster($"Supabase'e ulaşılamadı. '{yeniArac.Marka} {yeniArac.Model}' yerel JSON dosyasına kaydedildi, bağlantı gelince gönderilecek.", false);
             }
+
+            await ResimleriYukleAsync();
         }
 
         // 2. GÜNCELLEME İŞLEMİ
@@ -257,6 +296,7 @@ namespace IlkAvaloniaProjem
             var guncellenecek = _tumAraclar.FirstOrDefault(a => a.Id == _seciliArac.Id);
             if (guncellenecek != null)
             {
+                string? eskiResimUrl = guncellenecek.ResimUrl;
                 FormuAracaAktar(guncellenecek, yil, km, fiyat);
 
                 ListeyiYenile();
@@ -264,9 +304,14 @@ namespace IlkAvaloniaProjem
                 FormuTemizle();
 
                 bool bulutOk = await _veriServisi.SupabaseGuncelleAsync(guncellenecek);
+                if (bulutOk && guncellenecek.ResimUrl != eskiResimUrl)
+                    bulutOk = await _veriServisi.SupabaseResimKaydetAsync(guncellenecek.Id, guncellenecek.ResimUrl);
+
                 MesajGoster(bulutOk
                     ? "Araç bilgileri hem JSON hem Supabase 'ilanlar' tablosunda güncellendi."
                     : "Araç bilgileri yerel JSON üzerinde güncellendi.", false);
+
+                await ResimleriYukleAsync();
             }
         }
 
@@ -298,6 +343,8 @@ namespace IlkAvaloniaProjem
                 if (!JsonaKaydet()) return;
                 FormuTemizle();
 
+                // İlana bağlı resimler silinmeden ilan silinemez, bu yüzden önce resimler silinir
+                await _veriServisi.SupabaseResimleriSilAsync(silinenId);
                 bool bulutOk = await _veriServisi.SupabaseSilAsync(silinenId);
                 MesajGoster(bulutOk
                     ? $"'{silinenAd}' kaydı hem JSON dosyasından hem Supabase'den silindi."
@@ -316,6 +363,7 @@ namespace IlkAvaloniaProjem
                 TxtYil.Text = secilen.Yil.ToString();
                 TxtKm.Text = secilen.Kilometre.ToString();
                 TxtFiyat.Text = secilen.Fiyat.ToString("0");
+                TxtResimUrl.Text = secilen.ResimUrl;
 
                 ComboBoxSec(CmbYakit, secilen.YakitTipi);
                 ComboBoxSec(CmbVites, secilen.VitesTipi);
@@ -379,6 +427,7 @@ namespace IlkAvaloniaProjem
             TxtYil.Text = "";
             TxtKm.Text = "";
             TxtFiyat.Text = "";
+            TxtResimUrl.Text = "";
             CmbYakit.SelectedIndex = 0;
             CmbVites.SelectedIndex = 0;
             CmbKasa.SelectedIndex = 0;
@@ -403,6 +452,37 @@ namespace IlkAvaloniaProjem
             var yeni = new ComboBoxItem { Content = deger };
             cmb.Items.Add(yeni);
             cmb.SelectedItem = yeni;
+        }
+
+        // Listedeki küçük resme tıklanınca resmi büyük bir pencerede açar
+        private async void Resim_PointerPressed(object? sender, PointerPressedEventArgs e)
+        {
+            if (sender is not Control kontrol || kontrol.DataContext is not Arac arac)
+                return;
+
+            var resim = arac.Resim;
+            if (resim == null)
+            {
+                MesajGoster($"'{arac.Marka} {arac.Seri} {arac.Model}' için resim yok veya yüklenemedi.", true);
+                return;
+            }
+
+            var pencere = new Window
+            {
+                Title = $"{arac.Marka} {arac.Seri} {arac.Model} ({arac.Yil})",
+                Width = 960,
+                Height = 640,
+                WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                Background = SolidColorBrush.Parse("#11111B"),
+                Content = new Image
+                {
+                    Source = resim,
+                    Stretch = Stretch.Uniform,
+                    Margin = new Thickness(12)
+                }
+            };
+
+            await pencere.ShowDialog(this);
         }
 
         private void MesajGoster(string mesaj, bool hataMi)

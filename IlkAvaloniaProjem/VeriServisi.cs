@@ -5,6 +5,7 @@ using System.Net.Http;
 using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Threading.Tasks;
 using IlkAvaloniaProjem.Models;
 
@@ -12,10 +13,39 @@ namespace IlkAvaloniaProjem.Services
 {
     public class VeriServisi
     {
-        private readonly string _dosyaYolu = Path.Combine(AppContext.BaseDirectory, "araclar.json");
+        // Kayıtların tutulduğu JSON dosyası: proje klasöründeki Veriler/araclar.json
+        private readonly string _dosyaYolu = JsonDosyaYoluBul();
+
+        // Uygulama bin/Debug/net10.0 klasöründen çalışır. Oradan yukarı çıkıp .csproj dosyasının
+        // bulunduğu proje klasörünü buluruz; böylece kayıtlar kodun yanında, Veriler klasöründe durur.
+        // Proje klasörü bulunamazsa (uygulama tek başına başka bir yere kopyalandıysa) exe'nin yanına kaydedilir.
+        private static string JsonDosyaYoluBul()
+        {
+            try
+            {
+                var klasor = new DirectoryInfo(AppContext.BaseDirectory);
+                while (klasor != null)
+                {
+                    if (klasor.GetFiles("*.csproj").Length > 0)
+                    {
+                        string veriKlasoru = Path.Combine(klasor.FullName, "Veriler");
+                        Directory.CreateDirectory(veriKlasoru);
+                        return Path.Combine(veriKlasoru, "araclar.json");
+                    }
+                    klasor = klasor.Parent;
+                }
+            }
+            catch
+            {
+                // Klasör okunamazsa aşağıdaki varsayılan yol kullanılır
+            }
+
+            return Path.Combine(AppContext.BaseDirectory, "araclar.json");
+        }
 
         // Doğrudan senin 'ilanlar' tablona bağlanır
         private const string SupabaseUrl = "https://eyvknyxqcmpqwhjypyzm.supabase.co/rest/v1/ilanlar";
+        private const string FotografTabloUrl = "https://eyvknyxqcmpqwhjypyzm.supabase.co/rest/v1/ilan_fotograflari";
         private const string SupabaseKey = "sb_publishable_cWlTLlq52_mtdfcPIdlG3w_NfD-7dBe";
 
         private HttpClient HttpIstemcisiOlustur()
@@ -174,6 +204,82 @@ namespace IlkAvaloniaProjem.Services
             {
                 return false;
             }
+        }
+
+        // 7. SUPABASE 'ilan_fotograflari' TABLOSUNDAN VİTRİN RESİMLERİNİ ÇEKME (GET)
+        // Dönen sözlükte anahtar ilan id'si, değer resim adresidir.
+        public async Task<Dictionary<long, string>?> SupabaseResimleriGetirAsync()
+        {
+            try
+            {
+                using var client = HttpIstemcisiOlustur();
+                var yanit = await client.GetAsync($"{FotografTabloUrl}?select=ilan_id,fotograf_url&vitrin_fotografi_mi=eq.true&order=id.asc");
+                if (!yanit.IsSuccessStatusCode) return null;
+
+                string json = await yanit.Content.ReadAsStringAsync();
+                var kayitlar = JsonSerializer.Deserialize<List<FotografKaydi>>(json) ?? new List<FotografKaydi>();
+
+                var sozluk = new Dictionary<long, string>();
+                foreach (var kayit in kayitlar)
+                {
+                    if (!string.IsNullOrWhiteSpace(kayit.FotografUrl))
+                        sozluk[kayit.IlanId] = kayit.FotografUrl;
+                }
+                return sozluk;
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        // 8. BİR İLANIN VİTRİN RESMİNİ KAYDETME
+        // Önce eski vitrin resmi silinir, adres boş değilse yenisi eklenir.
+        public async Task<bool> SupabaseResimKaydetAsync(long ilanId, string? resimUrl)
+        {
+            try
+            {
+                using var client = HttpIstemcisiOlustur();
+                var silYanit = await client.DeleteAsync($"{FotografTabloUrl}?ilan_id=eq.{ilanId}&vitrin_fotografi_mi=eq.true");
+                if (!silYanit.IsSuccessStatusCode) return false;
+
+                if (string.IsNullOrWhiteSpace(resimUrl))
+                    return true;
+
+                var veri = new { ilan_id = ilanId, fotograf_url = resimUrl, vitrin_fotografi_mi = true };
+                var icerik = new StringContent(JsonSerializer.Serialize(veri), Encoding.UTF8, "application/json");
+                var ekleYanit = await client.PostAsync(FotografTabloUrl, icerik);
+                return ekleYanit.IsSuccessStatusCode;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        // 9. BİR İLANIN TÜM RESİMLERİNİ SİLME (ilan silinmeden önce çağrılır)
+        public async Task<bool> SupabaseResimleriSilAsync(long ilanId)
+        {
+            try
+            {
+                using var client = HttpIstemcisiOlustur();
+                var yanit = await client.DeleteAsync($"{FotografTabloUrl}?ilan_id=eq.{ilanId}");
+                return yanit.IsSuccessStatusCode;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        // 'ilan_fotograflari' tablosundan okunan satır
+        private class FotografKaydi
+        {
+            [JsonPropertyName("ilan_id")]
+            public long IlanId { get; set; }
+
+            [JsonPropertyName("fotograf_url")]
+            public string? FotografUrl { get; set; }
         }
     }
 }

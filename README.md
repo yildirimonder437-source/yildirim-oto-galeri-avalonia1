@@ -10,6 +10,7 @@ Küçük ve orta ölçekli oto galerilerin araç stoklarını tek ekrandan takip
 
 - **Araç ekleme, listeleme, güncelleme ve silme:** Marka, seri, model, yıl, kilometre, yakıt, vites, kasa tipi, renk, fiyat ve durum bilgileri tutulur.
 - **Detay görüntüleme:** Listeden bir araca tıklanınca tüm bilgileri altta ve formda görünür.
+- **Araç resimleri:** Forma isteğe bağlı bir resim adresi (URL) girilir. Resim listede her aracın sağında küçük olarak görünür, tıklanınca büyük bir pencerede açılır. Adres JSON dosyasına ve Supabase'deki `ilan_fotograflari` tablosuna kaydedilir.
 - **Arama:** Marka, seri veya modele göre anlık arama yapılır.
 - **Durum filtresi:** Tümü / Sıfır / İkinci El / Satıldı.
 - **Girdi doğrulama:** Hiçbir alan boş bırakılamaz. Marka, tanınan markalar listesinden biri olmalıdır (`Models/MarkaListesi.cs`), "11" veya "asdasd" gibi girişler reddedilir. Seri, seçilen markaya ait olmalıdır (örneğin Fiat için Egea, Doblo, 500); "Fiat Passat" gibi yanlış eşleşmeler reddedilir. Modelde sadece harf, rakam ve `. - + /` kabul edilir, model bir rakam (motor hacmi gibi) ya da en az iki kelime içermelidir, "aaaa" gibi tekrarlar reddedilir. Yıl 1950 ile gelecek yıl arasında, kilometre 0 ile 2.000.000 arasında, fiyat 10.000 TL ile 1.000.000.000 TL arasında olmalıdır. Sıfır araçların kilometresi 100'ü geçemez. Hatalı alan için anlaşılır bir mesaj gösterilir ve imleç o kutuya gider.
@@ -44,16 +45,19 @@ Küçük ve orta ölçekli oto galerilerin araç stoklarını tek ekrandan takip
 | `IlkAvaloniaProjem/MainWindow.axaml.cs` | Buton ve liste olayları, ekleme/güncelleme/silme, arama-filtreleme, girdi doğrulama, silme onay penceresi |
 | `IlkAvaloniaProjem/Models/MarkaListesi.cs` | Kabul edilen markalar ve her markanın serileri. Marka ve seri doğrulamasında kullanılır |
 | `IlkAvaloniaProjem/Models/Arac.cs` | Araç sınıfı. Alanlar `[JsonPropertyName]` ile hem JSON dosyasına hem Supabase kolonlarına eşlenir |
+| `IlkAvaloniaProjem/ResimServisi.cs` | Resimleri internetten indirir ve bellekte saklar; aynı resim iki kez indirilmez |
 | `IlkAvaloniaProjem/VeriServisi.cs` | JSON dosyasına okuma/yazma ve Supabase'e GET, POST, PATCH, DELETE istekleri |
 | `IlkAvaloniaProjem/App.axaml(.cs)`, `Program.cs` | Uygulamanın başlangıcı ve tema ayarı |
 
 ### Veriler Nereye Kaydediliyor?
 
-Kayıtlar, uygulamanın çalıştığı klasördeki `araclar.json` dosyasına yazılır (`AppContext.BaseDirectory`). Visual Studio veya `dotnet run` ile çalıştırıldığında bu klasör:
+Kayıtlar proje klasöründeki `Veriler/araclar.json` dosyasına yazılır, yani kodun hemen yanında durur:
 
 ```
-IlkAvaloniaProjem/bin/Debug/net10.0/araclar.json
+IlkAvaloniaProjem/Veriler/araclar.json
 ```
+
+Uygulama `bin/Debug/net10.0` klasöründen çalıştığı için `VeriServisi.JsonDosyaYoluBul` metodu oradan yukarı çıkarak `.csproj` dosyasının bulunduğu proje klasörünü bulur. Proje klasörü bulunamazsa (örneğin uygulama tek başına başka bir bilgisayara kopyalandıysa) dosya uygulamanın yanına kaydedilir.
 
 Ekleme, güncelleme ve silme işlemlerinin her birinde liste önce bu dosyaya yazılır, ardından Supabase'e gönderilir. Dosyaya yazılamazsa (örneğin dosya başka bir programda açıksa) alttaki çubukta kırmızı bir hata mesajı çıkar.
 
@@ -90,7 +94,7 @@ dotnet restore IlkAvaloniaProjem/IlkAvaloniaProjem.csproj
 dotnet run --project IlkAvaloniaProjem/IlkAvaloniaProjem.csproj
 ```
 
-İlk açılışta `araclar.json` dosyası yoksa uygulama boş listeyle başlar. İnternet varsa kayıtlar Supabase'den gelir. İlk ekleme veya senkronizasyonla birlikte dosya otomatik olarak oluşturulur.
+İlk açılışta `Veriler/araclar.json` dosyası yoksa uygulama boş listeyle başlar. İnternet varsa kayıtlar Supabase'den gelir. İlk ekleme veya senkronizasyonla birlikte dosya otomatik olarak oluşturulur.
 
 ## Geliştirici
 

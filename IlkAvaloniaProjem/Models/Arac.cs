@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.Linq;
 using System.Text.Json.Serialization;
+using Avalonia.Media.Imaging;
+using IlkAvaloniaProjem.Services;
 
 namespace IlkAvaloniaProjem.Models;
 
@@ -49,6 +51,10 @@ public class Arac
     [JsonPropertyName("arac_durumu")]
     public string Durum { get; set; } = "İkinci El";
 
+    // Resmin internet adresi. JSON dosyasına yazılır; Supabase'de 'ilan_fotograflari' tablosunda tutulur.
+    [JsonPropertyName("resim_url")]
+    public string? ResimUrl { get; set; }
+
     // Aşağıdakiler sadece ekranda gösterim için, tabloya gönderilmez.
 
     [JsonIgnore]
@@ -63,4 +69,11 @@ public class Arac
 
     [JsonIgnore]
     public bool SatildiMi => Durum == "Satıldı";
+
+    // İndirilmiş resim (indirilmediyse null). Listede ve büyük resim penceresinde gösterilir.
+    [JsonIgnore]
+    public Bitmap? Resim => ResimServisi.Getir(ResimUrl);
+
+    [JsonIgnore]
+    public bool ResimVar => Resim != null;
 }

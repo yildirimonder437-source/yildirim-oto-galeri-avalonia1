@@ -96,6 +96,15 @@ dotnet run --project IlkAvaloniaProjem/IlkAvaloniaProjem.csproj
 
 İlk açılışta `Veriler/araclar.json` dosyası yoksa uygulama boş listeyle başlar. İnternet varsa kayıtlar Supabase'den gelir. İlk ekleme veya senkronizasyonla birlikte dosya otomatik olarak oluşturulur.
 
+## Sunum sonrası değişiklikler
+
+17 Aralık 2026'daki sunumdan sonra uygulamanın kodunda değişiklik yapılmadı. Sunumdan sonra yalnızca bu README dosyasına "Sunum sonrası değişiklikler" bölümü eklendi.
+
+Sunumdan önce, 15 Aralık 2026'da eklenen son özellikler:
+
+- Kayıtlar `bin/Debug/net10.0` yerine proje klasöründeki `Veriler/araclar.json` dosyasına yazılıyor.
+- Araçlara resim adresi (URL) eklenebiliyor; resim listede küçük gösteriliyor, tıklanınca büyük açılıyor.
+
 ## Geliştirici
 
 Önder Yıldırım
